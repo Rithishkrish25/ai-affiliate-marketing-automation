@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-paper text-ink font-sans antialiased; }
+.input { @apply w-full rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-ink/35; }
+.label { @apply block text-[13px] font-semibold mb-1.5; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-primary { @apply btn bg-accent text-white hover:bg-accent-dark; }
+.btn-ghost { @apply btn border border-ink/15 bg-white hover:border-accent hover:text-accent; }
+.btn-danger { @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+.card { @apply rounded-2xl border border-ink/10 bg-white shadow-card; }
+.badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize; }

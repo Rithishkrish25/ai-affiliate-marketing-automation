@@ -1,0 +1,162 @@
+// AffiliateFlow database schema.
+// Production: PostgreSQL (Neon). scripts/prepare-db.mjs switches the
+// provider to SQLite only when DATABASE_URL is not a Postgres URL, so the
+// demo can run anywhere. Models are identical in both modes.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  products     Product[]
+  contents     ContentItem[]
+  schedules    Schedule[]
+  clicks       ClickEvent[]
+  runs         AutomationRun[]
+  publishLogs  PublishLog[]
+  settings     Settings?
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  category      String   @default("General")
+  price         Float?
+  currency      String   @default("INR")
+  imageUrl      String?
+  affiliateUrl  String
+  slug          String   @unique
+  commissionPct Float?
+  notes         String?
+  status        String   @default("active") // active | paused | archived
+  isSample      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  contents      ContentItem[]
+  schedules     Schedule[]
+  clicks        ClickEvent[]
+
+  @@index([userId])
+  @@index([slug])
+  @@index([userId, status])
+}
+
+model ContentItem {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tone        String   @default("friendly")
+  source      String   @default("fallback") // gemini | fallback | manual
+  captions    Json     // string[3]
+  description String
+  hashtags    Json     // string[]
+  variants    Json     // { instagram, whatsapp, x, linkedin }
+  status      String   @default("draft") // draft | approved | scheduled | published | failed
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  schedules   Schedule[]
+
+  @@index([userId])
+  @@index([productId])
+  @@index([userId, status])
+}
+
+model Schedule {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  contentId   String
+  content     ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  platform    String    // instagram | whatsapp | x | linkedin
+  channel     String    @default("manual") // manual | n8n | instagram_api | whatsapp_api
+  scheduledAt DateTime
+  status      String    @default("scheduled") // scheduled | publishing | published | failed | cancelled
+  attempts    Int       @default(0)
+  nextRetryAt DateTime?
+  publishedAt DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishLogs PublishLog[]
+
+  @@index([userId])
+  @@index([scheduledAt])
+  @@index([status, scheduledAt])
+}
+
+model ClickEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  contentId   String?
+  slug        String
+  referrer    String?
+  userAgent   String?
+  device      String   @default("unknown")
+  ipHash      String?
+  isBot       Boolean  @default(false)
+  isDuplicate Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([productId, createdAt])
+  @@index([slug])
+}
+
+model AutomationRun {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String    // auto_generate | scheduler | link_check | publish
+  status     String    @default("running") // running | success | partial | failed
+  summary    String    @default("")
+  details    Json?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([userId, startedAt])
+}
+
+model PublishLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scheduleId String
+  schedule   Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  channel    String
+  status     String   // published | manual_ready | failed | retry_scheduled
+  message    String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([scheduleId])
+}
+
+model Settings {
+  id                    String  @id @default(cuid())
+  userId                String  @unique
+  user                  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  n8nWebhookUrl         String?
+  defaultTone           String  @default("friendly")
+  defaultPlatforms      Json    @default("[\"instagram\",\"whatsapp\"]")
+  autoGenerateOnProduct Boolean @default(false)
+  updatedAt             DateTime @updatedAt
+}
