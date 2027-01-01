@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Empty, Loading } from '@/components/shell';
 import { api, statusBadge } from '@/lib/client';
+import { Icon } from '@/components/icons';
 import { useToast } from '@/components/toast';
 type Product = { id: string; name: string; category: string; price: number | null; currency: string; imageUrl: string | null; affiliateUrl: string; slug: string; trackingUrl: string; commissionPct: number | null; notes: string | null; status: string; isSample: boolean; clicks: number; _count: { contents: number } };
 const blank = { name: '', category: 'Electronics', price: '', affiliateUrl: '', commissionPct: '', notes: '', imageUrl: '', status: 'active' };
@@ -54,29 +55,37 @@ export default function Products() {
       <div className="flex gap-2 sm:col-span-2"><button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add product & create tracking link'}</button>
         <button type="button" className="btn-ghost" onClick={() => setShowForm(false)}>Cancel</button></div>
     </form>}
-    <div className="mb-5 flex flex-wrap gap-3">
-      <input className="input max-w-xs" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
-      <select className="input w-auto" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select>
-      <select className="input w-auto" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="archived">Archived</option></select>
+    <div className="card mb-5 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center">
+      <div className="relative flex-1">
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink/35" />
+        <input aria-label="Search products" className="input pl-11" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <select aria-label="Filter by category" className="input sm:w-48" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select>
+      <select aria-label="Filter by status" className="input sm:w-44" value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="archived">Archived</option></select>
     </div>
+    {items && items.length > 0 && <p className="mb-4 text-sm text-ink/50"><strong className="tnum text-ink">{items.length}</strong> product{items.length === 1 ? '' : 's'} · tracking links preserve the original affiliate parameters exactly</p>}
     {!items ? <Loading /> : items.length === 0
       ? <Empty title="No products found" body="Add your first affiliate product to get a tracking link and start generating AI content." action={<button className="btn-primary" onClick={() => setShowForm(true)}>Add product</button>} />
-      : <div className="grid gap-4 md:grid-cols-2">
-        {items.map(p => <article key={p.id} className="card p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div><h3 className="font-bold leading-snug">{p.name}</h3>
+      : <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        {items.map(p => <article key={p.id} className="card-hover p-5">
+          <div className="flex items-start gap-3.5">
+            {p.imageUrl
+              ? // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-2xl border border-ink/[.07] object-cover" loading="lazy" />
+              : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft font-display text-xl font-bold text-accent-dark" aria-hidden="true">{p.name.charAt(0)}</span>}
+            <div className="min-w-0 flex-1"><h3 className="font-bold leading-snug tracking-tight">{p.name}</h3>
               <p className="mt-1 text-sm text-ink/55">{p.category}{p.price ? ` · ₹${p.price.toLocaleString('en-IN')}` : ''}{p.commissionPct ? ` · ${p.commissionPct}% commission` : ''}</p></div>
             <div className="flex shrink-0 gap-1.5"><span className={`badge ${statusBadge(p.status)}`}>{p.status}</span>{p.isSample && <span className="badge bg-ink/10 text-ink/60">sample</span>}</div>
           </div>
-          <div className="mt-4 rounded-xl bg-paper px-3.5 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-ink/45">Tracking link · {p.clicks} clicks · {p._count.contents} content items</p>
-            <div className="mt-1 flex items-center gap-2">
-              <a href={p.trackingUrl} target="_blank" rel="noreferrer" className="truncate text-sm font-semibold text-accent hover:underline">{p.trackingUrl}</a>
-              <button className="shrink-0 text-sm font-semibold hover:text-accent" onClick={() => { navigator.clipboard.writeText(p.trackingUrl); toast('Tracking link copied.'); }}>Copy</button>
+          <div className="mt-4 rounded-2xl border border-ink/[.06] bg-accent-mist/70 px-4 py-3.5">
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold uppercase tracking-wider text-ink/45"><Icon name="link" className="h-3.5 w-3.5 text-accent" />Tracking link · <span className="tnum">{p.clicks}</span> clicks · <span className="tnum">{p._count.contents}</span> content items</p>
+            <div className="mt-1 flex min-w-0 items-center gap-2">
+              <a href={p.trackingUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate font-mono text-[13px] font-semibold text-accent hover:underline">{p.trackingUrl}</a>
+              <button className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[13px] font-bold ring-1 ring-ink/10 transition hover:text-accent hover:ring-accent/40" onClick={() => { navigator.clipboard.writeText(p.trackingUrl); toast('Tracking link copied.'); }}>Copy</button>
             </div>
             <p className="mt-1 truncate text-xs text-ink/45" title={p.affiliateUrl}>→ {p.affiliateUrl}</p>
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <button className="btn-ghost px-3 py-2" onClick={() => edit(p)}>Edit</button>
             <a className="btn-ghost px-3 py-2" href={`/studio?product=${p.id}`}>Generate AI content</a>
             <button className="btn-danger px-3 py-2 ml-auto" onClick={() => remove(p)}>Delete</button>

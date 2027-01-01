@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Shell, Loading } from '@/components/shell';
-import { api } from '@/lib/client';
+import { api, platformLabel } from '@/lib/client';
 import { useToast } from '@/components/toast';
 type Settings = { n8nWebhookUrl: string | null; defaultTone: string; defaultPlatforms: string[]; autoGenerateOnProduct: boolean };
 type Integrations = { geminiConfigured: boolean; instagramApiConfigured: boolean; whatsappApiConfigured: boolean; database: string };
@@ -18,7 +18,7 @@ export default function SettingsPage() {
   }
   const togglePlatform = (p: string) => s && setS({ ...s, defaultPlatforms: s.defaultPlatforms.includes(p) ? s.defaultPlatforms.filter(x => x !== p) : [...s.defaultPlatforms, p] });
   return <Shell title="Settings" subtitle="Automation preferences and integration status. Secrets live in environment variables, never in the database.">
-    {!s ? <Loading /> : <div className="grid gap-6 lg:grid-cols-2">
+    {!s ? <Loading /> : <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <section className="card space-y-5 p-6">
         <h2 className="font-display text-lg font-bold">Automation preferences</h2>
         <div><label className="label">n8n webhook URL</label>
@@ -29,7 +29,7 @@ export default function SettingsPage() {
             <option value="friendly">Friendly</option><option value="premium">Premium</option><option value="urgent">Urgent / offer</option><option value="informative">Informative</option></select></div>
         <div><span className="label">Default platforms</span>
           <div className="flex flex-wrap gap-2">{['instagram', 'whatsapp', 'x', 'linkedin'].map(p =>
-            <button key={p} onClick={() => togglePlatform(p)} className={`btn px-4 py-2 capitalize ${s.defaultPlatforms.includes(p) ? 'bg-accent text-white' : 'border border-ink/15 bg-white'}`}>{p === 'x' ? 'X' : p}</button>)}</div></div>
+            <button key={p} onClick={() => togglePlatform(p)} aria-pressed={s.defaultPlatforms.includes(p)} className={s.defaultPlatforms.includes(p) ? 'chip-on' : 'chip-off'}>{platformLabel(p)}</button>)}</div></div>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0B6B4F]" checked={s.autoGenerateOnProduct} onChange={e => setS({ ...s, autoGenerateOnProduct: e.target.checked })} />
           <span><strong>Auto-generate content when a new product is added</strong><br /><span className="text-ink/55">Creates a draft for your approval immediately after product creation.</span></span>
@@ -38,7 +38,7 @@ export default function SettingsPage() {
       </section>
       <section className="card p-6">
         <h2 className="font-display text-lg font-bold">Integrations &amp; API permissions</h2>
-        <ul className="mt-4 space-y-4 text-sm leading-relaxed">
+        <ul className="mt-4 space-y-3 text-sm leading-relaxed [&>li]:rounded-2xl [&>li]:border [&>li]:border-ink/[.07] [&>li]:bg-paper/60 [&>li]:items-start [&>li]:p-4">
           <li className="flex gap-3"><span className={`badge shrink-0 ${ints?.geminiConfigured ? 'bg-accent text-white' : 'bg-amber-100 text-amber-800'}`}>{ints?.geminiConfigured ? 'connected' : 'fallback'}</span>
             <span><strong>Gemini API</strong> — {ints?.geminiConfigured ? 'key configured; AI Studio generates with Gemini.' : 'no GEMINI_API_KEY configured, so the smart template fallback generates content. Add the key in Vercel env vars to enable Gemini.'}</span></li>
           <li className="flex gap-3"><span className={`badge shrink-0 ${ints?.instagramApiConfigured ? 'bg-accent text-white' : 'bg-ink/10 text-ink/60'}`}>{ints?.instagramApiConfigured ? 'connected' : 'not configured'}</span>

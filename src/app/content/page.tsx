@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Shell, Empty, Loading } from '@/components/shell';
-import { api, fmtDate, statusBadge } from '@/lib/client';
+import { api, fmtDate, platformLabel, statusBadge } from '@/lib/client';
 import { useToast } from '@/components/toast';
 type Item = { id: string; tone: string; source: string; captions: string[]; description: string; hashtags: string[]; variants: Record<string, string>; status: string; isSample: boolean; createdAt: string; trackingUrl: string; product: { name: string; slug: string }; schedules: { id: string; platform: string; channel: string; scheduledAt: string; status: string }[] };
 export default function Content() {
@@ -26,23 +26,28 @@ export default function Content() {
     actions={<Link href="/studio" className="btn-primary">Generate new content</Link>}>
     <div className="mb-5 flex flex-wrap gap-2">
       {['', 'draft', 'approved', 'scheduled', 'published', 'failed'].map(s => <button key={s} onClick={() => setFilter(s)}
-        className={`btn px-4 py-2 capitalize ${filter === s ? 'bg-accent text-white' : 'border border-ink/15 bg-white'}`}>{s || 'All'}</button>)}
+        className={filter === s ? 'chip-on' : 'chip-off'}>{s || 'All'}</button>)}
     </div>
     {!items ? <Loading /> : items.length === 0
       ? <Empty title="No content here yet" body="Generate AI content for a product in AI Studio; it will appear here as a draft for your approval." action={<Link href="/studio" className="btn-primary">Open AI Studio</Link>} />
-      : <div className="space-y-4">{items.map(item => <article key={item.id} className="card p-5">
+      : <div className="space-y-4">{items.map(item => <article key={item.id} className="card-hover border-l-4 border-l-accent/70 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-bold">{item.product.name}</h3>
+          <h3 className="font-bold tracking-tight">{item.product.name}</h3>
           <span className={`badge ${statusBadge(item.status)}`}>{item.status}</span>
           <span className="badge bg-ink/10 text-ink/60 capitalize">{item.tone}</span>
           <span className={`badge ${item.source === 'gemini' ? 'bg-accent text-white' : 'bg-amber-100 text-amber-800'}`}>{item.source === 'gemini' ? 'Gemini' : 'Fallback'}</span>
           {item.isSample && <span className="badge bg-ink/10 text-ink/60">sample</span>}
-          <span className="ml-auto text-sm text-ink/50">{fmtDate(item.createdAt)}</span>
+          <span className="tnum ml-auto text-[13px] text-ink/50">{fmtDate(item.createdAt)} IST</span>
         </div>
-        <p className="mt-3 leading-relaxed">{item.captions[0]}</p>
+        <p className="mt-3.5 text-[15px] leading-relaxed">{item.captions[0]}</p>
         <p className="mt-2 text-sm leading-relaxed text-ink/60">{item.description}</p>
         <p className="mt-2 text-sm text-accent-dark">{item.hashtags.join(' ')}</p>
-        {item.schedules[0] && <p className="mt-3 text-sm text-ink/60">Latest schedule: <span className="capitalize font-medium">{item.schedules[0].platform}</span> via {item.schedules[0].channel} · {fmtDate(item.schedules[0].scheduledAt)} · {item.schedules[0].status}</p>}
+        {item.schedules[0] && <p className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-accent-mist px-3.5 py-2.5 text-sm text-ink/70">
+          <span className="font-semibold text-ink">Latest schedule</span>
+          <span className="badge bg-white text-accent-dark ring-1 ring-accent/20">{platformLabel(item.schedules[0].platform)}</span>
+          <span>via {platformLabel(item.schedules[0].channel)}</span><span aria-hidden="true">·</span>
+          <span className="tnum">{fmtDate(item.schedules[0].scheduledAt)} IST</span>
+          <span className={`badge ${statusBadge(item.schedules[0].status)}`}>{item.schedules[0].status}</span></p>}
         <div className="mt-4 flex flex-wrap gap-2">
           {item.status === 'draft' && <button className="btn-primary px-4 py-2" onClick={() => act(item.id, () => api(`/api/content/${item.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) }), 'Approved. You can schedule it now.')}>Approve</button>}
           {['approved', 'failed'].includes(item.status) && <button className="btn-primary px-4 py-2" onClick={() => setScheduling(scheduling === item.id ? null : item.id)}>Schedule post</button>}
