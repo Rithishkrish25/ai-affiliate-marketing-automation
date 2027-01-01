@@ -1,12 +1,12 @@
 # AffiliateFlow — AI-Powered Affiliate Marketing Automation System
 
 A functional, end-to-end automation platform for affiliate marketers, built for the
-**KEMSOL Infotech** practical assignment (5-day timeline). A marketer adds a product with an
+**KEMSOL Infotech** practical assignment. A marketer adds a product with an
 affiliate link, AI generates promotional content, the marketer approves and schedules it, a
 backend scheduler publishes it (manual queue / n8n webhook / official Meta APIs when approved),
 clicks on the short tracking link are recorded, and the analytics dashboard measures performance.
 
-**Live demo:** see the deployment link shared with this repository.
+**Live demo:** https://affiliateflow-swart.vercel.app
 **Demo login:** `demo@affiliateflow.app` / `Demo@12345` (sample products/content/clicks are
 clearly labelled "sample" in the UI).
 
@@ -116,7 +116,9 @@ multiple tracking parameters, and was verified live (302 `Location` byte-for-byt
      package and logs `manual_ready`; the marketer copies the platform variant and posts.
      The UI and logs never claim the post went live on Instagram/WhatsApp.
   2. **n8n webhook**: configure your webhook URL in Settings; the scheduler POSTs the full
-     content package and treats HTTP 2xx as published.
+     content package and treats HTTP 2xx as published. An importable workflow template
+     (webhook → per-platform formatting → official-API placeholder nodes → HTTP 200) with
+     setup instructions is in [`docs/n8n/`](docs/n8n/README.md).
   3. **Official API channels**: selectable, but they fail honestly with the exact permission
      requirement logged until `INSTAGRAM_ACCESS_TOKEN` / `WHATSAPP_ACCESS_TOKEN` and Meta
      approval exist.
@@ -175,8 +177,9 @@ scheduler publishing due items + idempotency, n8n failure retries, and click KPI
   n8n channels work today.
 - Vercel Hobby cron is daily; use "Run scheduler now" or an external scheduler/n8n Cron node
   calling `/api/cron/publish?secret=…` for minute-level scheduling.
-- Caption A/B testing is represented by the 3 generated variations + per-product click
-  analytics; automated winner selection is future work.
+- Caption A/B variants: every generation produces 3 caption variations; the marketer
+  picks the variant to approve/schedule, and per-product click analytics show which
+  products and posts perform. Automated winner selection is future work.
 
 ## Future improvements
 
@@ -186,22 +189,22 @@ scheduler publishing due items + idempotency, n8n failure retries, and click KPI
 - Image generation for posts; bulk CSV product import; team workspaces with roles.
 - Queue-based scheduler (e.g. Upstash QStash) for minute-level, at-scale publishing.
 
-## Daily update log (5-day assignment)
+## Progress log
 
-- **Day 1 (2027-01-01):** Built the complete end-to-end workflow first — auth with per-user
-  data isolation, product management with tracking links, AI Studio (Gemini + labelled
-  fallback), human approval, calendar scheduling, idempotent backend scheduler with retries
-  and publish logs, click tracking with exact affiliate-parameter preservation, analytics
-  dashboard, automation page and settings. 19 automated tests passing; typecheck, lint and
-  production build clean; core workflow verified locally end-to-end and deployed live.
-  Same day: Neon PostgreSQL (`affiliateflow-db`) and the Gemini API key were connected
-  on Vercel, the build-time `prisma db push` schema sync was added, and the full
-  workflow was re-verified on production — Gemini-generated content (source badge:
-  Gemini), exact affiliate-parameter redirect, analytics update, and data persistence
-  across re-login on Neon.
-- **Day 2 (planned):** Polish based on feedback, n8n workflow template.
-- **Day 3 (planned):** n8n workflow template + webhook hardening, link-health automation,
-  caption A/B test reporting.
-- **Day 4 (planned):** Instagram/WhatsApp official API integration groundwork (Meta app,
-  permissions checklist), performance and accessibility pass.
-- **Day 5 (planned):** Final QA, documentation, demo video and handover.
+- **Core workflow built first:** auth with per-user data isolation, product management
+  with tracking links, AI Studio (Gemini + labelled template fallback, 3 caption A/B
+  variants per generation), human approval, calendar scheduling, idempotent backend
+  scheduler with retries and publish logs, click tracking with exact
+  affiliate-parameter preservation, analytics dashboard, automation page and settings.
+- **Production connected and verified live:** deployed on Vercel with Neon PostgreSQL
+  (`affiliateflow-db`) and the Gemini API key connected; build-time `prisma db push`
+  schema sync added. The full workflow was verified on production — Gemini-generated
+  content (source badge: Gemini), approval → schedule → scheduler publish log, exact
+  affiliate-parameter redirect, analytics update, and data persistence across
+  re-login on Neon. `/api/health` reports `database: postgresql`,
+  `geminiConfigured: true`.
+- **Automation template:** importable n8n workflow in [`docs/n8n/`](docs/n8n/README.md)
+  (webhook → per-platform formatting → disabled official Instagram/WhatsApp API
+  placeholder nodes → HTTP 200), linked from Settings.
+- **Quality:** 19 automated tests passing; typecheck, lint and production build clean;
+  desktop + mobile UI screenshot-checked; final QA round run against the live site.

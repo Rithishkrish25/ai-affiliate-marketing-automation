@@ -23,7 +23,7 @@ export default function SettingsPage() {
         <h2 className="font-display text-lg font-bold">Automation preferences</h2>
         <div><label className="label">n8n webhook URL</label>
           <input className="input" value={s.n8nWebhookUrl ?? ''} onChange={e => setS({ ...s, n8nWebhookUrl: e.target.value || null })} placeholder="https://your-n8n.example.com/webhook/affiliateflow" />
-          <p className="mt-1.5 text-xs text-ink/50">When a post uses the n8n channel, the scheduler POSTs the full content package here. HTTP 2xx counts as published.</p></div>
+          <p className="mt-1.5 text-xs text-ink/50">When a post uses the n8n channel, the scheduler POSTs the full content package here. HTTP 2xx counts as published. Ready-made importable workflow: <a className="font-semibold text-accent underline" href="https://github.com/Rithishkrish25/ai-affiliate-marketing-automation/tree/main/docs/n8n" target="_blank" rel="noreferrer">docs/n8n on GitHub</a>.</p></div>
         <div><label className="label">Default AI tone</label>
           <select className="input" value={s.defaultTone} onChange={e => setS({ ...s, defaultTone: e.target.value })}>
             <option value="friendly">Friendly</option><option value="premium">Premium</option><option value="urgent">Urgent / offer</option><option value="informative">Informative</option></select></div>
