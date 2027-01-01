@@ -144,8 +144,12 @@ Environment variables (see `.env.example`): `DATABASE_URL`, `DIRECT_URL` (Neon/P
    `GEMINI_API_KEY`, `NEXT_PUBLIC_APP_URL` (your production URL).
 4. Deploy. `vercel.json` registers the daily cron for `/api/cron/publish`
    (Vercel sends `Authorization: Bearer $CRON_SECRET` automatically).
-5. Create tables once with `npm run db:push` against the production `DATABASE_URL`
-   (the demo user + sample data seed automatically on first request if the DB is empty).
+5. Deploy — the build runs `prisma db push` automatically when `DATABASE_URL` is a
+   Postgres URL (`scripts/push-db-if-postgres.mjs`, schema sync only, no data-loss
+   flags), and the demo user + labelled sample data seed on first request if the DB
+   is empty. **Production status (2027-01-01): Neon PostgreSQL and the Gemini API
+   key are connected on Vercel and live-verified** (`/api/health` reports
+   `database: postgresql`, `geminiConfigured: true`; AI Studio source badge: Gemini).
 
 ## Tests
 
@@ -190,10 +194,12 @@ scheduler publishing due items + idempotency, n8n failure retries, and click KPI
   and publish logs, click tracking with exact affiliate-parameter preservation, analytics
   dashboard, automation page and settings. 19 automated tests passing; typecheck, lint and
   production build clean; core workflow verified locally end-to-end and deployed live.
-  Honest status: Gemini key and Neon database still need to be connected via environment
-  variables (fallback modes are active and labelled until then).
-- **Day 2 (planned):** Connect Neon PostgreSQL + Gemini API key in production, re-verify the
-  live workflow on Postgres, polish based on feedback.
+  Same day: Neon PostgreSQL (`affiliateflow-db`) and the Gemini API key were connected
+  on Vercel, the build-time `prisma db push` schema sync was added, and the full
+  workflow was re-verified on production — Gemini-generated content (source badge:
+  Gemini), exact affiliate-parameter redirect, analytics update, and data persistence
+  across re-login on Neon.
+- **Day 2 (planned):** Polish based on feedback, n8n workflow template.
 - **Day 3 (planned):** n8n workflow template + webhook hardening, link-health automation,
   caption A/B test reporting.
 - **Day 4 (planned):** Instagram/WhatsApp official API integration groundwork (Meta app,

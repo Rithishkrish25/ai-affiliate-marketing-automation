@@ -40,12 +40,23 @@ export function fallbackGenerate(p: ProductLike, tone: Tone, trackingUrl: string
 async function geminiGenerate(p: ProductLike, tone: Tone, trackingUrl: string, apiKey: string): Promise<GeneratedContent> {
   const prompt = `You are an affiliate marketing copywriter. Product: "${p.name}", category: ${p.category}, price: ${priceText(p) ?? 'not specified'}, notes: ${p.notes ?? 'none'}. Tone: ${tone}. Tracking link to include verbatim: ${trackingUrl}
 Return ONLY valid JSON with keys: captions (array of exactly 3 distinct captions, each including the tracking link), description (2-3 sentences, include affiliate disclosure), hashtags (array of 12 hashtags with #), variants (object with instagram, whatsapp, x (max 280 chars), linkedin strings, each including the tracking link). Professional English, no excessive emojis (max 1 per caption).`;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new Error(`Gemini API ${res.status}`);
+  // Current Flash model first, older Flash as backup if the primary is
+  // unavailable for this key/region. Key goes in a header, never the URL.
+  const models = [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  let res: Response | null = null;
+  let lastStatus = 0;
+  for (const model of [...new Set(models)]) {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.ok) break;
+    lastStatus = res.status;
+    console.error(`[ai] Gemini model ${model} returned ${res.status}`);
+    res = null;
+  }
+  if (!res) throw new Error(`Gemini API ${lastStatus}`);
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('Empty Gemini response');
